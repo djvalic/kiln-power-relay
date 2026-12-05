@@ -96,6 +96,22 @@ short for that:
   [galagithub/btt_relay_os](https://github.com/galagithub/btt_relay_os)
   (flashing it is done on the relay board itself; follow its README).
 
+## Kiln OS updates
+
+A Kiln OS update restarts the printer into its recovery system, which
+resets the pin as well. The plugin writes its pin and level into
+`/data/ad5x/recovery-pins`, and the recovery system (Kiln OS v1.2.0-rc9
+and newer) sets it again within seconds of the restart, before the relay's
+delay runs out. The recovery system is updated by the main system after
+its first full start on a new version, so the update **to** v1.2.0-rc9
+still runs in the older recovery system, which doesn't hold the pin: for
+that one update, keep the relay on another way (bridge its input, or plug
+the printer in directly). Updates after it are covered.
+
+After **Return to Flashforge firmware** nothing holds the pin: Flashforge's
+firmware doesn't know about the relay. Disconnect the relay's input (or
+bridge it on) before you go back to stock.
+
 ## Requirements
 
 Kiln OS v1.2.0-rc8 or newer (plugin API 1.16, `requires_os`). Kiln's 6.6

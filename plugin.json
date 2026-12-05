@@ -1,7 +1,7 @@
 {
   "name": "power-relay",
   "description": "Power relay: keeps a mains relay (for example BTT Relay V1.2) on through a reboot by driving its input from an X2600 pin on J19 early in the start, and lets it cut mains after a power-off. Runs root scripts to drive the pin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "djvalic",
   "url": "https://github.com/djvalic/kiln-power-relay",
   "requires_os": "1.16",

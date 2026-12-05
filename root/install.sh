@@ -9,4 +9,6 @@ relay_parse "$PLUGIN_DIR/settings.cfg" || exit 1
 printf 'pin = %s\non_level = %s\n' "$PIN" "$LEVEL" > ./relay.conf.new
 mv ./relay.conf.new ./relay.conf
 relay_boot_scripts
+# The recovery OS holds the pin too (Kiln OS 1.17; an older one ignores it)
+relay_recovery_pin "$PIN" "$LEVEL"
 relay_on "$KILN_ACTION"

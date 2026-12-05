@@ -12,12 +12,17 @@
 # /data is unmounted, so the relay cuts mains after its delay.
 #
 # Test overrides: RELAY_SYS (/sys), RELAY_HOME (root's copy), RELAY_RUN
-# (/run), RELAY_PROC (/proc).
+# (/run), RELAY_PROC (/proc), RELAY_RECOVERY_PINS (the recovery OS's pin
+# list, /data/ad5x/recovery-pins).
 
 RELAY_SYS=${RELAY_SYS:-/sys}
 RELAY_HOME=${RELAY_HOME:-/data/ad5x/plugins-root/power-relay}
 RELAY_RUN=${RELAY_RUN:-/run}
 RELAY_PROC=${RELAY_PROC:-/proc}
+# Kiln OS's recovery OS holds the J19 pins named here (Kiln OS 1.17, issue
+# #98): a reboot into it for an update resets the pin, and without this the
+# relay cuts mains in the middle of the update. Our line ends "# power-relay".
+RELAY_RECOVERY_PINS=${RELAY_RECOVERY_PINS:-${RELAY_HOME%/*/*}/recovery-pins}
 RELAY_CONF=$RELAY_HOME/relay.conf
 # Set by a power-off that should cut mains (see README): Kiln OS's own
 # power-off (when it writes it) or this plugin's poweroff.sh.
@@ -129,6 +134,25 @@ EOF
 }
 
 # relay_boot_scripts: copy the boot scripts from root's copy into place
+# relay_recovery_pin PIN LEVEL: our line in the recovery OS's pin list set
+# to "PIN LEVEL"; relay_recovery_unpin: our line taken out. Other plugins'
+# lines stay.
+# The file goes when nothing is left in it. Root's, 0644, written whole.
+relay_recovery_pin() {
+	_f=$RELAY_RECOVERY_PINS
+	[ -d "${_f%/*}" ] || return 0
+	_t=$_f.new.$$
+	{ [ -f "$_f" ] && [ ! -L "$_f" ] && grep -v '# power-relay$' "$_f"
+	  [ -n "$1" ] && echo "$1 $2 # power-relay"; } > "$_t"
+	if grep -q '^[[:space:]]*[^#[:space:]]' "$_t"; then
+		chmod 644 "$_t" && mv -f "$_t" "$_f"
+	else
+		rm -f "$_t" "$_f"
+	fi
+}
+
+relay_recovery_unpin() { relay_recovery_pin "" ""; }
+
 relay_boot_scripts() {
 	_pr=${RELAY_HOME%/*}
 	mkdir -p "$_pr/init.d" "$_pr/init.d-early"

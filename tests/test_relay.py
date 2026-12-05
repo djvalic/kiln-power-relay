@@ -166,6 +166,54 @@ class Drive(unittest.TestCase):
         finally:
             b.close()
 
+    def test_recovery_pin_line(self):
+        """install writes our line for Kiln OS's recovery OS, update moves
+        it with the settings, other plugins' lines stay, uninstall takes
+        ours away and the file goes when it is empty."""
+        b = Box()
+        pins = os.path.join(b.dir, "recovery-pins")
+        try:
+            def run(script):
+                r = subprocess.run(SH + ["./" + script], env=b.env(),
+                                   capture_output=True, text=True, cwd=b.home)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            b.settings("pin = PB0\non_level = high\n")
+            run("install.sh")
+            self.assertEqual(open(pins).read(), "PB0 high # power-relay\n")
+            self.assertEqual(stat.S_IMODE(os.stat(pins).st_mode), 0o644)
+            open(pins, "a").write("PB2 low # other\n")
+            b.settings("pin = PB1\non_level = low\n")
+            os.makedirs(os.path.join(b.sys, "class", "gpio", "gpio33"))
+            run("update.sh")
+            self.assertEqual(open(pins).read(),
+                             "PB2 low # other\nPB1 low # power-relay\n")
+            run("uninstall.sh")
+            self.assertEqual(open(pins).read(), "PB2 low # other\n")
+            os.remove(pins)
+            run("install.sh")
+            run("uninstall.sh")
+            self.assertFalse(os.path.exists(pins))
+        finally:
+            b.close()
+
+    def test_recovery_pin_link_replaced(self):
+        """a link in the file's place is replaced, never written through"""
+        b = Box()
+        pins = os.path.join(b.dir, "recovery-pins")
+        target = os.path.join(b.dir, "elsewhere")
+        try:
+            open(target, "w").write("keep\n")
+            os.symlink(target, pins)
+            b.settings("pin = PB0\non_level = high\n")
+            r = subprocess.run(SH + ["./install.sh"], env=b.env(),
+                               capture_output=True, text=True, cwd=b.home)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertFalse(os.path.islink(pins))
+            self.assertEqual(open(target).read(), "keep\n")
+            self.assertEqual(open(pins).read(), "PB0 high # power-relay\n")
+        finally:
+            b.close()
+
     def test_install_refuses_bad_settings(self):
         b = Box()
         try:
