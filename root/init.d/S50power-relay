@@ -1,0 +1,10 @@
+#!/bin/sh
+# Power relay, late start (every Kiln OS with root boot scripts) and stop.
+# The start does the same as the early one (nothing changes when that ran);
+# the stop handles a power-off (relay.sh relay_stop).
+# shellcheck source=../relay.sh
+. /data/ad5x/plugins-root/power-relay/relay.sh
+case "${1:-start}" in
+start) relay_on late ;;
+stop) relay_stop ;;
+esac
